@@ -385,7 +385,7 @@ $("exp").onclick=async()=>{
     try{dlFile(text,name);toast("エクスポートしました")}catch(e2){toast("エクスポートに失敗しました")}}};
 $("imp").onclick=()=>$("file").click();
 $("file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
-  try{const o=JSON.parse(await f.text());const items=Array.isArray(o)?o:o.items;
+  try{const o=JSON.parse(decDat(await f.text()));const items=Array.isArray(o)?o:o.items;
     if(!Array.isArray(items))throw 0;
     if(!await ask("現在のデータを完全に置き換えます。よろしいですか？"))return;
     data=items.map((x,i)=>({id:x.id||Date.now()+i,date:String(x.date||today()),shop:x.shop||"",item:x.item||"",amt:+x.amt||0,pay:x.pay||"その他",part:!!x.part,done:!!x.done}));
@@ -393,14 +393,28 @@ $("file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)r
     if(!Array.isArray(o))readPurge(o);
     initFold();save();render();$("cl").value=closing||"";toast("インポートしました")}
   catch(err){toast("読み込めないファイルです")}};
-// Googleドライブ同期（マイドライブ / WebApp / seisanlist / 精算データ.dat）
+// Googleドライブ同期（マイドライブ / WebApp / SeisanList / <アカウント小文字> / SeisanList.Dat）
 const CLIENT_ID="456676041228-c3u25urlk3a7ej8hi5u7omiihu9j292l.apps.googleusercontent.com";
 const SCOPE="https://www.googleapis.com/auth/drive.file";
-const DIRS=["WebApp","seisanlist"],FILE="精算データ.dat";
+const FILE="SeisanList.Dat";
+const hasAcct=()=>/^[^@\s]+@[^@\s]+$/.test(acct);
+const acctFolder=()=>hasAcct()?acct.trim().toLowerCase().split("@")[0]:"";
+const dirs=()=>["WebApp","SeisanList",acctFolder()];
+const qe=x=>String(x).replace(/\\/g,"\\\\").replace(/'/g,"\\'");
+// 簡易暗号化（人が見ても分からない程度の難読化）
+const EK="SeisanPon!2026";
+const b64e=u=>{let s="";for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+function ks(seed,n){let h=2166136261;for(const c of seed){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}
+  let x=h||1;const o=new Uint8Array(n);for(let i=0;i<n;i++){x^=x<<13;x>>>=0;x^=x>>>17;x^=x<<5;x>>>=0;o[i]=(x>>>8)&255}return o}
+function encDat(t){const salt=Math.random().toString(16).slice(2,10).padEnd(8,"0"),u=new TextEncoder().encode(t),k=ks(EK+salt,u.length);
+  for(let i=0;i<u.length;i++)u[i]^=k[i];return "SL1."+salt+"."+b64e(u)}
+function decDat(t){t=String(t).trim();if(!t.startsWith("SL1."))return t;const a=t.split("."),u=b64d(a.slice(2).join(".")),k=ks(EK+a[1],u.length);
+  for(let i=0;i<u.length;i++)u[i]^=k[i];return new TextDecoder().decode(u)}
 const API="https://www.googleapis.com/drive/v3/files",UP="https://www.googleapis.com/upload/drive/v3/files";
 let acct="";try{acct=localStorage.getItem("seisan:acct")||""}catch(e){}
 let redirecting=false,tc=null,cbk=null,ecb=null,tok=null,tokExp=0,fid=null,fileId=null,ens=null,driveOK=false,ds="同期なし",busy=false,again=false,tm=null,pulling=false;
-const SMAP={"未接続(タップ)":["Googleドライブに未接続です","接続"],"再ログイン(タップ)":["接続の有効期限が切れました","再接続"],"ログイン失敗(タップ)":["ログインできませんでした","再接続"],"同期失敗(タップ)":["同期に失敗しました","再試行"],"未許可(タップ)":["アクセスが許可されていません","再接続"],"ログイン読込失敗":["ログインを読み込めません","再試行"],"データ読取不可":["ドライブのデータを読めません","再試行"]};
+const SMAP={"未接続(タップ)":["Googleドライブに未接続です","接続"],"再ログイン(タップ)":["接続の有効期限が切れました","再接続"],"ログイン失敗(タップ)":["ログインできませんでした","再接続"],"同期失敗(タップ)":["同期に失敗しました","再試行"],"未許可(タップ)":["アクセスが許可されていません","再接続"],"ログイン読込失敗":["ログインを読み込めません","再試行"],"データ読取不可":["ドライブのデータを読めません","再試行"],"アカウント未設定":["Googleアカウントが未設定です","設定"]};
 function dstat(t){if(t)ds=t;$("sync").textContent=ds;const m=SMAP[ds];$("srow").classList.toggle("warn",!!m);if(m){$("smsg").textContent=m[0];$("sbtn").textContent=m[1]}else $("smsg").textContent="Googleドライブ: "+ds}
 const PG=[8,35,60,90,100];
 function prog(n,t){const q=PG[n];$("pgi").style.width=q+"%";$("lt").textContent=t+" "+q+"%"}
@@ -429,12 +443,12 @@ async function gf(url,opt){
 const qs=q=>API+"?spaces=drive&pageSize=10&fields="+encodeURIComponent("files(id,name,createdTime,modifiedTime)")+"&q="+encodeURIComponent(q);
 async function lst(q){const j=await (await gf(qs(q))).json();return j.files||[]}
 async function mkdir(name,parent){
-  const a=await lst("name = '"+name+"' and mimeType = 'application/vnd.google-apps.folder' and '"+parent+"' in parents and trashed = false");
+  const a=await lst("name = '"+qe(name)+"' and mimeType = 'application/vnd.google-apps.folder' and '"+parent+"' in parents and trashed = false");
   if(a.length)return a.sort((x,y)=>String(x.createdTime).localeCompare(String(y.createdTime)))[0].id;
   const r=await gf(API+"?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,mimeType:"application/vnd.google-apps.folder",parents:[parent]})});
   return (await r.json()).id}
-function ensure(){return ens||(ens=(async()=>{let p="root";for(const d of DIRS)p=await mkdir(d,p);fid=p;return p})().catch(e=>{ens=null;throw e}))}
-const findFiles=async()=>(await lst("name = '"+FILE+"' and '"+fid+"' in parents and trashed = false")).sort((a,b)=>String(b.modifiedTime).localeCompare(String(a.modifiedTime)));
+function ensure(){return ens||(ens=(async()=>{let p="root";for(const d of dirs())p=await mkdir(d,p);fid=p;return p})().catch(e=>{ens=null;throw e}))}
+const findFiles=async()=>(await lst("name = '"+qe(FILE)+"' and '"+fid+"' in parents and trashed = false")).sort((a,b)=>String(b.modifiedTime).localeCompare(String(a.modifiedTime)));
 async function writeFile(text){
   await ensure();
   if(!fileId){const a=await findFiles();if(a[0])fileId=a[0].id}
@@ -445,12 +459,12 @@ async function writeFile(text){
   const body="--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify({name:FILE,parents:[fid],mimeType:"text/plain"})+"\r\n--"+b+"\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n"+text+"\r\n--"+b+"--";
   const r=await gf(UP+"?uploadType=multipart&fields=id",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body});
   fileId=(await r.json()).id}
-function parse(t){try{const o=JSON.parse(t);return o&&Array.isArray(o.items)?o:null}catch(e){return null}}
+function parse(t){try{const o=JSON.parse(decDat(t));return o&&Array.isArray(o.items)?o:null}catch(e){return null}}
 function sched(){if(!driveOK)return;clearTimeout(tm);dstat("未同期");tm=setTimeout(push,1500)}
 async function push(){
   if(!driveOK)return;if(busy){again=true;return}
   busy=true;dstat("同期中…");
-  try{await writeFile(JSON.stringify(pack()));dstat("同期済み")}
+  try{await writeFile(encDat(JSON.stringify(pack())));dstat("同期済み")}
   catch(e){dstat(derr(e));if(e&&e.code==="need_login")arm()}
   busy=false;if(again){again=false;push()}}
 async function pull(){
@@ -472,20 +486,20 @@ async function pull(){
   finally{clearTimeout(guard);pulling=false;$("load").classList.remove("show");tryNote(1000)}}
 const wasConn=()=>{try{return localStorage.getItem("seisan:gl")==="1"}catch(e){return false}};
 let armed=false;
-function arm(){if(armed||!(acct||wasConn()))return;armed=true;document.addEventListener("click",()=>{armed=false;connect(true,true)},{once:true,capture:true})}
-async function fillAcct(){if(acct||!hasTok())return;
-  try{const j=await (await gf("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)")).json();
-    const m=j&&j.user&&j.user.emailAddress;if(m){acct=m;try{localStorage.setItem("seisan:acct",m)}catch(e){}}}catch(e){}}
+function arm(){if(armed||!hasAcct())return;armed=true;document.addEventListener("click",()=>{armed=false;connect(true,true)},{once:true,capture:true})}
 async function connect(silent,gest){
+  if(!hasAcct()){dstat("アカウント未設定");return}
   if(pulling||busy)return;
-  try{if(!hasTok())await login(silent);await pull();await fillAcct()}
+  try{if(!hasTok())await login(silent);await pull()}
   catch(e){
     if(silent){dstat(driveOK?"再ログイン(タップ)":"未接続(タップ)");if(!gest)arm()}
     else dstat(derr(e))}}
-$("sbtn").onclick=()=>connect(false,false);
+const openInit=()=>{fillInit();updInit();$("init").classList.add("show")};
+$("sbtn").onclick=()=>{if(!hasAcct()){openInit();return}connect(false,false)};
 $("acct").onchange=()=>{acct=$("acct").value.trim();try{localStorage.setItem("seisan:acct",acct)}catch(e){}
   tok=null;tokExp=0;ls("seisan:tok",null);driveOK=false;fid=null;fileId=null;ens=null;
-  dstat("未接続(タップ)");if(acct)arm();toast(acct?"アカウントを設定しました":"アカウントを解除しました")};
+  if(hasAcct()){dstat("未接続(タップ)");arm();toast("アカウントを設定しました")}
+  else{dstat("アカウント未設定");toast(acct?"メールアドレスの形式が正しくありません":"アカウントを解除しました")}};
 const REDIRECT_URI=location.origin+location.pathname.replace(/index\.html$/,"");
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null};
 const autoOn=()=>ls("seisan:auto")==="1";
@@ -504,6 +518,7 @@ function handleReturn(){
     tok=h.get("access_token");tokExp=Date.now()+(+h.get("expires_in")||3600)*1000;ls("seisan:gl","1");saveTok();ls("seisan:rdlast","成功")}
   else ls("seisan:rdlast","失敗（"+(h.get("error")||"不明")+"）")}
 function redirectLogin(){
+  if(!hasAcct())return;
   redirecting=true;
   const st=Math.random().toString(36).slice(2)+Date.now().toString(36);
   ls("seisan:rds",st);ls("seisan:rdt",String(Date.now()));ls("seisan:rdp","1");
@@ -513,18 +528,19 @@ function redirectLogin(){
   location.replace("https://accounts.google.com/o/oauth2/v2/auth?"+q.toString())}
 $("autoR").onchange=()=>{ls("seisan:auto",$("autoR").checked?"1":"");if($("autoR").checked){ls("seisan:rdp",null);ls("seisan:rdt",null)}toast($("autoR").checked?"次に開いた時から自動接続します":"自動接続をやめました")};
 function startDrive(){
+  if(!hasAcct()){dstat("アカウント未設定");return}
   dstat("未接続(タップ)");
   if(hasTok()){connect(true,false);return}
   if(ls("seisan:rdp")==="1"){ls("seisan:rdp",null);ls("seisan:auto","");ls("seisan:rdlast","Googleの画面から戻れませんでした（リダイレクトURIの設定を確認してください）。自動接続をオフにしました")}
-  else if(autoOn()&&(acct||wasConn())&&canAuto()){redirectLogin();return}
-  if(acct||wasConn())connect(true,false)}
+  else if(autoOn()&&canAuto()){redirectLogin();return}
+  connect(true,false)}
 function updInit(){
   const e1=$("iv1"),e2=$("iv2"),u1=!acct,u2=!closing;
   e1.textContent=u1?"⚠ 未設定":acct;e1.className="iv"+(u1?" unset":"");
   e2.textContent=u2?"⚠ 未設定":closing+"日";e2.className="iv"+(u2?" unset":"");
   $("initBtn").className="sbtn initbtn"+((u1||u2)?" warn":"")}
 function fillInit(){$("acct").value=acct;$("cl").value=closing||"";$("autoR").checked=autoOn();$("rdlast").textContent=rdLast()}
-$("initBtn").onclick=()=>{fillInit();$("init").classList.add("show")};
+$("initBtn").onclick=openInit;
 $("iback").onclick=()=>{$("init").classList.remove("show");updInit()};
 $("cl").addEventListener("change",updInit);$("acct").addEventListener("change",updInit);
 const CH_LABEL=["1（標準）","2","3","4","5（最大）"];
