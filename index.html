@@ -50,8 +50,9 @@ input[type=text],input[type=number],input[type=date]{width:100%;padding:11px;fon
 .seg label:has(input:checked){border-color:var(--acc)}
 .part{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:15px}
 .part input{width:20px;height:20px}
-#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#141414;border:1px solid #666;color:#fff;padding:8px 16px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
-#toast.show{opacity:1}
+#toast{display:none;position:fixed;left:50%;top:38%;bottom:auto;transform:translate(-50%,-50%);z-index:60;padding:14px 28px;border-radius:12px;font-size:16px;text-align:center;width:max-content;min-width:76%;max-width:96%;box-sizing:border-box;border:2px solid #4da3ff;background:#0a2540;color:#4da3ff;font-weight:600;pointer-events:none}
+#toast.err{border-color:#ffd60a;background:#3d3200;color:#ffd60a}
+#toast.ok{border-color:#4da3ff;background:#0a2540;color:#4da3ff}
 nav{gap:12px;align-items:center}
 .gear{background:#1c1c1c;color:var(--fg);border:1px solid var(--line);border-radius:30px;padding:12px 18px;font-size:15px}
 .band{border-radius:12px;padding:8px 8px 1px;margin-bottom:14px}
@@ -119,14 +120,11 @@ nav{position:static;flex:none;height:78px;padding:0;gap:36px;border-top:1px soli
 .shead{padding:10px;font-size:16px;color:var(--sub);text-align:center}
 .sbtn{text-align:left}.sbtn small{display:block;color:var(--sub);font-size:12px;margin-top:4px}
 #sync{flex:1;margin-left:10px;font-size:12px;font-weight:400;color:var(--sub);cursor:pointer}
-#toast{z-index:30}
 :root{padding-top:0;--hh:calc(40px + env(safe-area-inset-top,0px))}
 header{position:fixed;top:0;left:0;right:0;z-index:10;box-sizing:border-box;height:var(--hh);padding:env(safe-area-inset-top,0px) 16px 0;align-items:center;background:var(--bg)}
 body{padding-top:var(--hh)}
 #edit,#set{z-index:20}
 #dlg{z-index:35}
-#toast{z-index:50}
-#toast.mid{top:50%;bottom:auto;transform:translate(-50%,-50%);font-size:16px;padding:14px 24px;max-width:84%;text-align:center;line-height:1.5}
 #load{z-index:40}
 label.fh{font-weight:800;font-size:17px;color:var(--fg);margin-top:16px}
 :root{--hh:calc(48px + env(safe-area-inset-top,0px))}
@@ -288,13 +286,13 @@ function purgeOld(){
   const keep=data.filter(x=>!(x.done&&x.date<=cs)),n=data.length-keep.length;
   if(n>0){data=keep;save();ls("seisan:note",String((+ls("seisan:note")||0)+n))}
   return n}
-function showNote(){const n=+ls("seisan:note")||0;if(n>0){ls("seisan:note",null);toast("精算済みデータを"+n+"件削除しました",4500,true)}}
+function showNote(){const n=+ls("seisan:note")||0;if(n>0){ls("seisan:note",null);toast("精算済みデータを"+n+"件削除しました","ok",4500)}}
 function tryNote(d){setTimeout(()=>{if($("load").classList.contains("show")){tryNote(500);return}showNote()},d)}
 const localSave=()=>{try{localStorage.setItem("seisan:v2",JSON.stringify(pack()))}catch(e){}};
 const save=()=>{savedAt=Date.now();localSave();sched()};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-function toast(t,ms,mid){const e=$("toast");e.textContent=t;e.classList.toggle("mid",!!mid);e.classList.add("show");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("show"),ms||1400)}
+function toast(t,k,ms){const e=$("toast");e.textContent=t;e.className=k==="err"?"err":"ok";e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",ms||3500)}
 function render(){
   const kk=x=>{const p=per(x.date);return p?p.k:0};const sgn=x=>gs[kk(x)]==="d"?-1:1;const L=[...data].sort((a,b)=>(kk(b)-kk(a))||sgn(a)*(a.date.localeCompare(b.date)||a.id-b.id));
   const un=data.filter(x=>!x.done).reduce((s,x)=>s+x.amt,0);
@@ -322,8 +320,8 @@ $("back").onclick=async()=>{if(dirty&&!await ask("編集内容を破棄して戻
 $("del").onclick=async()=>{if(await ask("この精算を削除しますか？")){data=data.filter(x=>x.id!==cur);save();render();$("edit").classList.remove("show")}};
 $("save").onclick=()=>{
   const amt=parseInt($("amt").value,10);
-  if(!$("date").value){toast("支払日を入力してください");return}
-  if(isNaN(amt)){toast("金額を入力してください");return}
+  if(!$("date").value){toast("支払日を入力してください","err");return}
+  if(isNaN(amt)){toast("金額を入力してください","err");return}
   const o={date:$("date").value,shop:$("shop").value.trim(),item:$("item").value.trim(),amt,
     pay:document.querySelector('input[name=pay]:checked').value,part:$("part").checked,
     done:document.querySelector('input[name=st]:checked').value==="1"};
@@ -370,7 +368,7 @@ function bandHtml(L,f){
 $("gear").onclick=()=>{$("cl").value=closing||"";$("acct").value=acct;$("pst").textContent=persistState;reqPersist();fillInit();updInit();updDisp();updPurge();$("set").classList.add("show");dstat()};
 $("sback").onclick=()=>$("set").classList.remove("show");
 $("cl").onchange=()=>{const v=parseInt($("cl").value,10);
-  if($("cl").value!==""&&!(v>=1&&v<=31)){toast("締日は1〜31で入力してください");$("cl").value=closing||"";return}
+  if($("cl").value!==""&&!(v>=1&&v<=31)){toast("締日は1〜31で入力してください","err");$("cl").value=closing||"";return}
   closing=isNaN(v)?0:v;initFold();save();render()};
 function dlFile(text,name){const b=new Blob([text],{type:"application/json"}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 $("exp").onclick=async()=>{
@@ -382,7 +380,7 @@ $("exp").onclick=async()=>{
     dlFile(text,name);toast("エクスポートしました")}
   catch(e){
     if(e&&e.name==="AbortError")return;
-    try{dlFile(text,name);toast("エクスポートしました")}catch(e2){toast("エクスポートに失敗しました")}}};
+    try{dlFile(text,name);toast("エクスポートしました")}catch(e2){toast("エクスポートに失敗しました","err")}}};
 $("imp").onclick=()=>$("file").click();
 $("file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
   try{const o=JSON.parse(decDat(await f.text()));const items=Array.isArray(o)?o:o.items;
@@ -392,7 +390,7 @@ $("file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)r
     if(!Array.isArray(o)&&o.closing!==undefined)closing=+o.closing||0;
     if(!Array.isArray(o))readPurge(o);
     initFold();save();render();$("cl").value=closing||"";toast("インポートしました")}
-  catch(err){toast("読み込めないファイルです")}};
+  catch(err){toast("読み込めないファイルです","err")}};
 // Googleドライブ同期（マイドライブ / WebApp / SeisanList / <アカウント小文字> / SeisanList.Dat）
 const CLIENT_ID="456676041228-c3u25urlk3a7ej8hi5u7omiihu9j292l.apps.googleusercontent.com";
 const SCOPE="https://www.googleapis.com/auth/drive.file";
@@ -499,7 +497,7 @@ $("sbtn").onclick=()=>{if(!hasAcct()){openInit();return}connect(false,false)};
 $("acct").onchange=()=>{acct=$("acct").value.trim();try{localStorage.setItem("seisan:acct",acct)}catch(e){}
   tok=null;tokExp=0;ls("seisan:tok",null);driveOK=false;fid=null;fileId=null;ens=null;
   if(hasAcct()){dstat("未接続(タップ)");arm();toast("アカウントを設定しました")}
-  else{dstat("アカウント未設定");toast(acct?"メールアドレスの形式が正しくありません":"アカウントを解除しました")}};
+  else{dstat("アカウント未設定");toast(acct?"メールアドレスの形式が正しくありません":"アカウントを解除しました",acct?"err":"ok")}};
 const REDIRECT_URI=location.origin+location.pathname.replace(/index\.html$/,"");
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null};
 const autoOn=()=>ls("seisan:auto")==="1";
@@ -549,7 +547,7 @@ function applyCh(){document.documentElement.style.setProperty("--e",(chLevel()*1
 function updPurge(){$("pgOn").checked=purgeOn;$("pgM").value=purgeMonths;$("pbox").classList.toggle("off",!purgeOn)}
 $("pgOn").onchange=()=>{purgeOn=$("pgOn").checked;updPurge();save()};
 $("pgM").onchange=()=>{const t=$("pgM").value.trim(),v=Number(t);
-  if(t===""||!Number.isInteger(v)||v<13){toast("13以上を入力してください");$("pgM").value=purgeMonths;return}
+  if(t===""||!Number.isInteger(v)||v<13){toast("13以上を入力してください","err");$("pgM").value=purgeMonths;return}
   purgeMonths=v;save()};
 function updDisp(){$("dv1").textContent=CH_LABEL[chLevel()]}
 $("chseg").innerHTML=[0,1,2,3,4].map(i=>'<label><input type="radio" name="chl" value="'+i+'"><span>'+(i+1)+'</span></label>').join("");
@@ -576,7 +574,7 @@ function sug(id,key){
     if(box.style.display==="block"){close();return}
     const seen=new Set(),L=[];
     for(const x of [...data].sort((a,b)=>b.id-a.id)){const v=(x[key]||"").trim();if(v&&!seen.has(v)){seen.add(v);L.push(v);if(L.length>=5)break}}
-    if(!L.length){toast("候補がありません");return}
+    if(!L.length){toast("候補がありません","err");return}
     box.innerHTML=L.map(v=>'<button type="button" class="sgi">'+esc(v)+'</button>').join("");box.style.display="block"});
   box.addEventListener("click",e=>{const t=e.target.closest(".sgi");if(!t)return;inp.value=t.textContent;dirty=true;close()});
   inp.addEventListener("focus",close);
