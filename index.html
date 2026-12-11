@@ -214,6 +214,10 @@ input[type=email]{width:100%;padding:8px 10px;height:40px;font-size:16px;backgro
 .sgi:last-child{border:none}
 .row .top>span:last-child{color:var(--fg)}
 .row.done .top>span:last-child{color:#999}
+.verbox{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-top:10px;border-radius:8px;border:1px solid var(--line);background:#161616}
+.verbox img{width:36px;height:36px;border-radius:8px;flex:none}
+.verbox .vn{font-size:17px;font-weight:700;color:var(--fg)}
+.verbox .vv{margin-left:auto;color:var(--sub);font-size:15px;font-variant-numeric:tabular-nums}
 </style></head><body>
 <div id="sbc"></div>
 <header><div id="sum"><div class="sml">未精算合計</div><div class="smr"><svg viewBox="0 0 80 80" width="22" height="22" aria-hidden="true"><circle cx="43" cy="44" r="34" fill="#1c2a3a"/><circle cx="39" cy="39" r="34" fill="#ffd60a" stroke="#1c2a3a" stroke-width="5"/><circle cx="39" cy="39" r="25" fill="none" stroke="#e5a800" stroke-width="3"/><g stroke="#1c2a3a" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M27 23 L39 40 L51 23"/><path d="M39 40 V57"/><path d="M29 43 H49"/><path d="M29 50 H49"/></g></svg><span class="smv" id="smv">0円</span></div></div></header>
@@ -235,6 +239,7 @@ input[type=email]{width:100%;padding:8px 10px;height:40px;font-size:16px;backgro
 </div>
 <div id="toast"></div>
 <div id="set"><div class="bar"><button id="sback">戻る</button></div><div class="shead">設定</div><div class="form">
+<div class="verbox"><img src="apple-touch-icon.png" alt=""><span class="vn">精算ポン！</span><span class="vv" id="appVer"></span></div>
 <button class="sbtn initbtn" id="initBtn" type="button">
 <div class="itl"><span>初期設定</span><span class="chev">›</span></div>
 <div class="irow"><span class="ik">Googleアカウント</span><span class="iv" id="iv1"></span></div>
@@ -597,4 +602,6 @@ render();
 startDrive();
 if(!redirecting)tryNote(1000);
 reqPersist();
+const APP_VER="20261211.1423";
+document.getElementById("appVer").textContent=APP_VER;
 </script></body></html>
