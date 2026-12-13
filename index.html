@@ -243,7 +243,7 @@ html,body,button,.row,.ib,.c,#list,#cal{touch-action:manipulation}
 <div class="verbox"><img src="apple-touch-icon.png" alt=""><span class="vn">精算ポン！</span><span class="vv" id="appVer"></span></div>
 <button class="sbtn initbtn" id="initBtn" type="button">
 <div class="itl"><span>初期設定</span><span class="chev">›</span></div>
-<div class="irow"><span class="ik">Googleアカウント</span><span class="iv" id="iv1"></span></div>
+<div class="irow"><span class="ik">保存方法</span><span class="iv" id="iv0"></span></div><div class="irow" id="ir1"><span class="ik">Googleアカウント</span><span class="iv" id="iv1"></span></div>
 <div class="irow"><span class="ik">締日</span><span class="iv" id="iv2"></span></div>
 </button>
 <button class="sbtn initbtn" id="dispBtn" type="button">
@@ -260,10 +260,17 @@ html,body,button,.row,.ib,.c,#list,#cal{touch-action:manipulation}
 <input type="file" id="file" accept=".json,.dat,.txt,application/json,text/plain" hidden>
 </div></div>
 <div id="init"><div class="bar"><button id="iback">戻る</button></div><div class="shead">初期設定</div><div class="form">
+<label class="f fh" style="margin-top:4px">保存方法</label>
+<label class="f" style="font-size:16px;color:var(--fg);margin-top:12px"><input type="radio" name="smode" value="g" style="width:20px;height:20px;vertical-align:-4px;margin-right:8px">Googleに保存する</label>
+<div class="hint">データをGoogleに保存します。他の端末とも同じデータを使えます。</div>
+<label class="f" style="font-size:16px;color:var(--fg);margin-top:12px"><input type="radio" name="smode" value="l" style="width:20px;height:20px;vertical-align:-4px;margin-right:8px">この端末だけで使う</label>
+<div class="hint">データはこの端末の中だけに保存されます。大事なデータは、エクスポートで残してください。</div>
+<div id="gblk">
 <label class="f fh">Googleアカウント<small>（ドライブ連携用のメールアドレス）</small></label><input type="email" id="acct" placeholder="例: example@gmail.com" autocomplete="off" autocapitalize="off">
 <div class="hint">※ 初めて使う方は、このメールアドレスを管理者に伝えてください。管理者がGoogle Cloudの「テストユーザー」に追加するまで、ドライブには接続できません。</div>
 <label class="f"><input type="checkbox" id="autoR"> 起動時に自動で接続する（画面が一瞬切り替わります）</label>
 <div class="hint" id="rdlast"></div>
+</div>
 <label class="f fh">締日</label><input type="number" id="cl" inputmode="numeric" min="1" max="31" placeholder="例: 15">
 </div></div>
 
@@ -401,6 +408,9 @@ $("file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)r
 const CLIENT_ID="456676041228-c3u25urlk3a7ej8hi5u7omiihu9j292l.apps.googleusercontent.com";
 const SCOPE="https://www.googleapis.com/auth/drive.file";
 const FILE="SeisanList.Dat";
+const svMode=()=>{const m=ls("seisan:mode");return m==="g"||m==="l"?m:((acct||ls("seisan:gl")==="1")?"g":"")};
+const gOn=()=>svMode()==="g";
+const offSt=()=>svMode()==="l"?"この端末のみ":"保存方法未選択";
 const hasAcct=()=>/^[^@\s]+@[^@\s]+$/.test(acct);
 const acctFolder=()=>hasAcct()?acct.trim().toLowerCase().split("@")[0]:"";
 const dirs=()=>["WebApp","SeisanList",acctFolder()];
@@ -418,8 +428,8 @@ function decDat(t){t=String(t).trim();if(!t.startsWith("SL1."))return t;const a=
 const API="https://www.googleapis.com/drive/v3/files",UP="https://www.googleapis.com/upload/drive/v3/files";
 let acct="";try{acct=localStorage.getItem("seisan:acct")||""}catch(e){}
 let redirecting=false,tc=null,cbk=null,ecb=null,tok=null,tokExp=0,fid=null,fileId=null,ens=null,driveOK=false,ds="同期なし",busy=false,again=false,tm=null,pulling=false;
-const SMAP={"未接続(タップ)":["Googleドライブに未接続です","接続"],"再ログイン(タップ)":["接続の有効期限が切れました","再接続"],"ログイン失敗(タップ)":["ログインできませんでした","再接続"],"同期失敗(タップ)":["同期に失敗しました","再試行"],"未許可(タップ)":["アクセスが許可されていません","再接続"],"ログイン読込失敗":["ログインを読み込めません","再試行"],"データ読取不可":["ドライブのデータを読めません","再試行"],"アカウント未設定":["Googleアカウントが未設定です","設定"]};
-function dstat(t){if(t)ds=t;$("sync").textContent=ds;const m=SMAP[ds];$("srow").classList.toggle("warn",!!m);if(m){$("smsg").textContent=m[0];$("sbtn").textContent=m[1]}else $("smsg").textContent="Googleドライブ: "+ds}
+const SMAP={"未接続(タップ)":["Googleドライブに未接続です","接続"],"再ログイン(タップ)":["接続の有効期限が切れました","再接続"],"ログイン失敗(タップ)":["ログインできませんでした","再接続"],"同期失敗(タップ)":["同期に失敗しました","再試行"],"未許可(タップ)":["アクセスが許可されていません","再接続"],"ログイン読込失敗":["ログインを読み込めません","再試行"],"データ読取不可":["ドライブのデータを読めません","再試行"],"アカウント未設定":["Googleアカウントが未設定です","設定"],"保存方法未選択":["保存方法を選んでください","選ぶ"]};
+function dstat(t){if(t)ds=t;$("srow").style.display=ds==="この端末のみ"?"none":"";$("sync").textContent=ds;const m=SMAP[ds];$("srow").classList.toggle("warn",!!m);if(m){$("smsg").textContent=m[0];$("sbtn").textContent=m[1]}else $("smsg").textContent="Googleドライブ: "+ds}
 const PG=[8,35,60,90,100];
 function prog(n,t){const q=PG[n];$("pgi").style.width=q+"%";$("lt").textContent=t+" "+q+"%"}
 const hasTok=()=>tok&&Date.now()<tokExp-30000;
@@ -490,8 +500,9 @@ async function pull(){
   finally{clearTimeout(guard);pulling=false;$("load").classList.remove("show");tryNote(1000)}}
 const wasConn=()=>{try{return localStorage.getItem("seisan:gl")==="1"}catch(e){return false}};
 let armed=false;
-function arm(){if(armed||!hasAcct())return;armed=true;document.addEventListener("click",()=>{armed=false;connect(true,true)},{once:true,capture:true})}
+function arm(){if(!gOn()||armed||!hasAcct())return;armed=true;document.addEventListener("click",()=>{armed=false;connect(true,true)},{once:true,capture:true})}
 async function connect(silent,gest){
+  if(!gOn())return;
   if(!hasAcct()){dstat("アカウント未設定");return}
   if(pulling||busy)return;
   try{if(!hasTok())await login(silent);await pull()}
@@ -499,10 +510,11 @@ async function connect(silent,gest){
     if(silent){dstat(driveOK?"再ログイン(タップ)":"未接続(タップ)");if(!gest)arm()}
     else dstat(derr(e))}}
 const openInit=()=>{fillInit();updInit();$("init").classList.add("show")};
-$("sbtn").onclick=()=>{if(!hasAcct()){openInit();return}connect(false,false)};
+$("sbtn").onclick=()=>{if(ds==="保存方法未選択"||!hasAcct()){openInit();return}connect(false,false)};
 $("acct").onchange=()=>{acct=$("acct").value.trim();try{localStorage.setItem("seisan:acct",acct)}catch(e){}
   tok=null;tokExp=0;ls("seisan:tok",null);driveOK=false;fid=null;fileId=null;ens=null;
-  if(hasAcct()){dstat("未接続(タップ)");arm();toast("アカウントを設定しました")}
+  if(!gOn()){dstat(offSt())}
+  else if(hasAcct()){dstat("未接続(タップ)");arm();toast("アカウントを設定しました")}
   else{dstat("アカウント未設定");toast(acct?"メールアドレスの形式が正しくありません":"アカウントを解除しました",acct?"err":"ok")}};
 const REDIRECT_URI=location.origin+location.pathname.replace(/index\.html$/,"");
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null};
@@ -532,6 +544,7 @@ function redirectLogin(){
   location.replace("https://accounts.google.com/o/oauth2/v2/auth?"+q.toString())}
 $("autoR").onchange=()=>{ls("seisan:auto",$("autoR").checked?"1":"");if($("autoR").checked){ls("seisan:rdp",null);ls("seisan:rdt",null)}toast($("autoR").checked?"次に開いた時から自動接続します":"自動接続をやめました")};
 function startDrive(){
+  if(!gOn()){dstat(offSt());return}
   if(!hasAcct()){dstat("アカウント未設定");return}
   dstat("未接続(タップ)");
   if(hasTok()){connect(true,false);return}
@@ -539,11 +552,21 @@ function startDrive(){
   else if(autoOn()&&canAuto()){redirectLogin();return}
   connect(true,false)}
 function updInit(){
-  const e1=$("iv1"),e2=$("iv2"),u1=!acct,u2=!closing;
+  const e0=$("iv0"),e1=$("iv1"),e2=$("iv2"),m=svMode(),g=m==="g",u1=!acct,u2=!closing;
+  e0.textContent=g?"Googleに保存する":m==="l"?"この端末だけで使う":"⚠ 未選択";e0.className="iv"+(m?"":" unset");
+  $("ir1").style.display=g?"":"none";
   e1.textContent=u1?"⚠ 未設定":acct;e1.className="iv"+(u1?" unset":"");
   e2.textContent=u2?"⚠ 未設定":closing+"日";e2.className="iv"+(u2?" unset":"");
-  $("initBtn").className="sbtn initbtn"+((u1||u2)?" warn":"")}
-function fillInit(){$("acct").value=acct;$("cl").value=closing||"";$("autoR").checked=autoOn();$("rdlast").textContent=rdLast()}
+  $("initBtn").className="sbtn initbtn"+((!m||(g&&u1)||u2)?" warn":"")}
+function applyMode(){const m=svMode();
+  document.querySelectorAll("input[name=smode]").forEach(r=>{r.checked=r.value===m});
+  $("gblk").style.display=m==="g"?"":"none"}
+document.querySelectorAll("input[name=smode]").forEach(r=>r.onchange=()=>{
+  ls("seisan:mode",r.value);driveOK=false;clearTimeout(tm);applyMode();
+  if(r.value==="l"){dstat("この端末のみ");toast("この端末だけで使う設定にしました")}
+  else{if(!hasAcct())dstat("アカウント未設定");else{dstat("未接続(タップ)");arm()}toast("Googleに保存する設定にしました")}
+  updInit()});
+function fillInit(){applyMode();$("acct").value=acct;$("cl").value=closing||"";$("autoR").checked=autoOn();$("rdlast").textContent=rdLast()}
 $("initBtn").onclick=openInit;
 $("iback").onclick=()=>{$("init").classList.remove("show");updInit()};
 $("cl").addEventListener("change",updInit);$("acct").addEventListener("change",updInit);
@@ -604,6 +627,6 @@ startDrive();
 if(!redirecting)tryNote(1000);
 reqPersist();
 ["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
-const APP_VER="20261211.1945";
+const APP_VER="20261213.1954";
 document.getElementById("appVer").textContent=APP_VER;
 </script></body></html>
