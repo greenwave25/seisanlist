@@ -221,6 +221,8 @@ input[type=email]{width:100%;padding:8px 10px;height:40px;font-size:16px;backgro
 .verbox .vn{font-size:17px;font-weight:700;color:var(--fg)}
 .verbox .vv{margin-left:auto;color:var(--sub);font-size:15px;font-variant-numeric:tabular-nums}
 html,body,button,.row,.ib,.c,#list,#cal{touch-action:manipulation}
+html,body{overflow:hidden;overscroll-behavior:none}
+#list{overscroll-behavior:contain}
 </style></head><body>
 <div id="sbc"></div>
 <header><div id="sum"><div class="sml">未精算合計</div><div class="smr"><svg viewBox="0 0 80 80" width="22" height="22" aria-hidden="true"><circle cx="43" cy="44" r="34" fill="#1c2a3a"/><circle cx="39" cy="39" r="34" fill="#ffd60a" stroke="#1c2a3a" stroke-width="5"/><circle cx="39" cy="39" r="25" fill="none" stroke="#e5a800" stroke-width="3"/><g stroke="#1c2a3a" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M27 23 L39 40 L51 23"/><path d="M39 40 V57"/><path d="M29 43 H49"/><path d="M29 50 H49"/></g></svg><span class="smv" id="smv">0円</span></div></div></header>
@@ -629,6 +631,15 @@ startDrive();
 if(!redirecting)tryNote(1000);
 reqPersist();
 ["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
-const APP_VER="20261213.2011";
+/* 画面全体のスワイプ（ゴムのような引っ張り）を止めて、下のメニューなどを固定する */
+document.addEventListener("touchmove",e=>{
+  if(e.touches.length>1)return;
+  let n=e.target;
+  while(n&&n!==document.documentElement){
+    if(n.nodeType===1){const o=getComputedStyle(n).overflowY;
+      if((o==="auto"||o==="scroll")&&n.scrollHeight>n.clientHeight+1)return}
+    n=n.parentNode}
+  e.preventDefault()},{passive:false});
+const APP_VER="20261213.2026";
 document.getElementById("appVer").textContent=APP_VER;
 </script></body></html>
