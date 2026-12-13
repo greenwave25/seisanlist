@@ -156,6 +156,8 @@ header{background:var(--bg);color:#f2f2f2;font-size:19px;border-bottom:1px solid
 #srow.warn button{display:block}
 :root{--hh:calc(88px + env(safe-area-inset-top,0px))}
 header{top:calc(env(safe-area-inset-top,0px) + 40px);height:48px;padding:0 16px;justify-content:flex-end}
+:root.nosrow{--hh:calc(48px + env(safe-area-inset-top,0px))}
+html.nosrow header{top:env(safe-area-inset-top,0px)}
 label.fh small{font-weight:400;font-size:12px;color:var(--sub);margin-left:6px}
 #disp{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);z-index:25}
 #disp.show{display:flex}
@@ -429,7 +431,7 @@ const API="https://www.googleapis.com/drive/v3/files",UP="https://www.googleapis
 let acct="";try{acct=localStorage.getItem("seisan:acct")||""}catch(e){}
 let redirecting=false,tc=null,cbk=null,ecb=null,tok=null,tokExp=0,fid=null,fileId=null,ens=null,driveOK=false,ds="同期なし",busy=false,again=false,tm=null,pulling=false;
 const SMAP={"未接続(タップ)":["Googleドライブに未接続です","接続"],"再ログイン(タップ)":["接続の有効期限が切れました","再接続"],"ログイン失敗(タップ)":["ログインできませんでした","再接続"],"同期失敗(タップ)":["同期に失敗しました","再試行"],"未許可(タップ)":["アクセスが許可されていません","再接続"],"ログイン読込失敗":["ログインを読み込めません","再試行"],"データ読取不可":["ドライブのデータを読めません","再試行"],"アカウント未設定":["Googleアカウントが未設定です","設定"],"保存方法未選択":["保存方法を選んでください","選ぶ"]};
-function dstat(t){if(t)ds=t;$("srow").style.display=ds==="この端末のみ"?"none":"";$("sync").textContent=ds;const m=SMAP[ds];$("srow").classList.toggle("warn",!!m);if(m){$("smsg").textContent=m[0];$("sbtn").textContent=m[1]}else $("smsg").textContent="Googleドライブ: "+ds}
+function dstat(t){if(t)ds=t;$("srow").style.display=ds==="この端末のみ"?"none":"";document.documentElement.classList.toggle("nosrow",ds==="この端末のみ");$("sync").textContent=ds;const m=SMAP[ds];$("srow").classList.toggle("warn",!!m);if(m){$("smsg").textContent=m[0];$("sbtn").textContent=m[1]}else $("smsg").textContent="Googleドライブ: "+ds}
 const PG=[8,35,60,90,100];
 function prog(n,t){const q=PG[n];$("pgi").style.width=q+"%";$("lt").textContent=t+" "+q+"%"}
 const hasTok=()=>tok&&Date.now()<tokExp-30000;
@@ -627,6 +629,6 @@ startDrive();
 if(!redirecting)tryNote(1000);
 reqPersist();
 ["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
-const APP_VER="20261213.1954";
+const APP_VER="20261213.2011";
 document.getElementById("appVer").textContent=APP_VER;
 </script></body></html>
