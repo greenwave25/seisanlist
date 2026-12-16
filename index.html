@@ -227,9 +227,7 @@ html,body{overflow:hidden;overscroll-behavior:none}
 #lico{width:min(42vw,190px);height:min(42vw,190px);border-radius:22%;display:block;margin-bottom:10px}
 #load:not(.pr) .pg,#load:not(.pr) #lp{visibility:hidden}
 #lp{margin-top:-6px;color:#8e8e93;font-size:12px;min-height:14px}
-html.andr #load{background:rgba(0,0,0,.88)}
-html.andr #lico{display:none}
-</style><script>if(/Android/i.test(navigator.userAgent))document.documentElement.classList.add("andr")</script></head><body>
+</style></head><body>
 <div id="sbc"></div>
 <header><div id="sum"><div class="sml">未精算合計</div><div class="smr"><svg viewBox="0 0 80 80" width="22" height="22" aria-hidden="true"><circle cx="43" cy="44" r="34" fill="#1c2a3a"/><circle cx="39" cy="39" r="34" fill="#ffd60a" stroke="#1c2a3a" stroke-width="5"/><circle cx="39" cy="39" r="25" fill="none" stroke="#e5a800" stroke-width="3"/><g stroke="#1c2a3a" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M27 23 L39 40 L51 23"/><path d="M39 40 V57"/><path d="M29 43 H49"/><path d="M29 50 H49"/></g></svg><span class="smv" id="smv">0円</span></div></div></header>
 <div id="srow"><span id="smsg"></span><button id="sbtn" type="button">接続</button></div>
@@ -292,7 +290,7 @@ html.andr #lico{display:none}
 </div></div>
 <div id="dlg"><div class="dbox"><div id="dm"></div><div class="dbtn"><button id="dn">キャンセル</button><button id="dy">はい</button></div></div></div>
 <div id="load" class="show"><img id="lico" src="apple-touch-icon.png" alt=""><div id="lt">読み込み中…</div><div class="pg"><i id="pgi"></i></div><small id="lp"></small></div>
-<script>if(document.documentElement.classList.contains("andr"))document.getElementById("load").classList.remove("show");setTimeout(function(){var l=document.getElementById("load");if(l)l.classList.remove("show")},15000)</script>
+<script>setTimeout(function(){var l=document.getElementById("load");if(l)l.classList.remove("show")},15000)</script>
 <script>
 const PAYS=["d払い","ID","dカード","現金","その他"],KEY="seisan:v1";
 let data=[],cur=null,dirty=false;
@@ -650,6 +648,6 @@ document.addEventListener("touchmove",e=>{
     n=n.parentNode}
   e.preventDefault()},{passive:false});
 if(!connecting&&!(typeof redirecting!=="undefined"&&redirecting))$("load").classList.remove("show");
-const APP_VER="20261216.1520";
+const APP_VER="20261216.1528";
 document.getElementById("appVer").textContent=APP_VER;
 </script></body></html>
