@@ -223,7 +223,12 @@ input[type=email]{width:100%;padding:8px 10px;height:40px;font-size:16px;backgro
 html,body,button,.row,.ib,.c,#list,#cal{touch-action:manipulation}
 html,body{overflow:hidden;overscroll-behavior:none}
 #list{overscroll-behavior:contain}
-</style></head><body>
+#load{background:#000;gap:16px}
+#lico{width:min(42vw,190px);height:min(42vw,190px);border-radius:22%;display:block;margin-bottom:10px}
+#load:not(.pr) .pg{visibility:hidden}
+html.andr #load{background:rgba(0,0,0,.88)}
+html.andr #lico{display:none}
+</style><script>if(/Android/i.test(navigator.userAgent))document.documentElement.classList.add("andr")</script></head><body>
 <div id="sbc"></div>
 <header><div id="sum"><div class="sml">未精算合計</div><div class="smr"><svg viewBox="0 0 80 80" width="22" height="22" aria-hidden="true"><circle cx="43" cy="44" r="34" fill="#1c2a3a"/><circle cx="39" cy="39" r="34" fill="#ffd60a" stroke="#1c2a3a" stroke-width="5"/><circle cx="39" cy="39" r="25" fill="none" stroke="#e5a800" stroke-width="3"/><g stroke="#1c2a3a" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M27 23 L39 40 L51 23"/><path d="M39 40 V57"/><path d="M29 43 H49"/><path d="M29 50 H49"/></g></svg><span class="smv" id="smv">0円</span></div></div></header>
 <div id="srow"><span id="smsg"></span><button id="sbtn" type="button">接続</button></div>
@@ -285,7 +290,8 @@ html,body{overflow:hidden;overscroll-behavior:none}
 <div class="row" style="margin:0"><div class="top"><span>2026/11/25(水)</span><span>d払い</span></div><div class="name"><span class="nm">サンプル店舗</span><span class="amt">1,280円</span></div><div class="item">商品名のサンプル</div><div class="btns"><button class="n on" type="button">未精算</button><button class="d" type="button">精算済み</button></div></div>
 </div></div>
 <div id="dlg"><div class="dbox"><div id="dm"></div><div class="dbtn"><button id="dn">キャンセル</button><button id="dy">はい</button></div></div></div>
-<div id="load"><div id="lt">データを読み込み中…</div><div class="pg"><i id="pgi"></i></div></div>
+<div id="load" class="show"><img id="lico" src="apple-touch-icon.png" alt=""><div id="lt">読み込み中…</div><div class="pg"><i id="pgi"></i></div></div>
+<script>if(document.documentElement.classList.contains("andr"))document.getElementById("load").classList.remove("show");setTimeout(function(){var l=document.getElementById("load");if(l)l.classList.remove("show")},15000)</script>
 <script>
 const PAYS=["d払い","ID","dカード","現金","その他"],KEY="seisan:v1";
 let data=[],cur=null,dirty=false;
@@ -435,7 +441,7 @@ let redirecting=false,tc=null,cbk=null,ecb=null,tok=null,tokExp=0,fid=null,fileI
 const SMAP={"未接続(タップ)":["Googleドライブに未接続です","接続"],"再ログイン(タップ)":["接続の有効期限が切れました","再接続"],"ログイン失敗(タップ)":["ログインできませんでした","再接続"],"同期失敗(タップ)":["同期に失敗しました","再試行"],"未許可(タップ)":["アクセスが許可されていません","再接続"],"ログイン読込失敗":["ログインを読み込めません","再試行"],"データ読取不可":["ドライブのデータを読めません","再試行"],"アカウント未設定":["Googleアカウントが未設定です","設定"],"保存方法未選択":["保存方法を選んでください","選ぶ"]};
 function dstat(t){if(t)ds=t;$("srow").style.display=ds==="この端末のみ"?"none":"";document.documentElement.classList.toggle("nosrow",ds==="この端末のみ");$("sync").textContent=ds;const m=SMAP[ds];$("srow").classList.toggle("warn",!!m);if(m){$("smsg").textContent=m[0];$("sbtn").textContent=m[1]}else $("smsg").textContent="Googleドライブ: "+ds}
 const PG=[8,35,60,90,100];
-function prog(n,t){const q=PG[n];$("pgi").style.width=q+"%";$("lt").textContent=t+" "+q+"%"}
+function prog(n,t){$("load").classList.add("pr");const q=PG[n];$("pgi").style.width=q+"%";$("lt").textContent=t+" "+q+"%"}
 const hasTok=()=>tok&&Date.now()<tokExp-30000;
 function login(silent){return new Promise((res,rej)=>{
   if(!(window.google&&google.accounts&&google.accounts.oauth2)){rej({code:"gis_unavailable"});return}
@@ -505,7 +511,9 @@ async function pull(){
 const wasConn=()=>{try{return localStorage.getItem("seisan:gl")==="1"}catch(e){return false}};
 let armed=false;
 function arm(){if(!gOn()||armed||!hasAcct())return;armed=true;document.addEventListener("click",()=>{armed=false;connect(true,true)},{once:true,capture:true})}
-async function connect(silent,gest){
+var connecting=false;
+async function connect(silent,gest){connecting=true;try{return await connect0(silent,gest)}finally{$("load").classList.remove("show")}}
+async function connect0(silent,gest){
   if(!gOn())return;
   if(!hasAcct()){dstat("アカウント未設定");return}
   if(pulling||busy)return;
@@ -640,6 +648,7 @@ document.addEventListener("touchmove",e=>{
       if((o==="auto"||o==="scroll")&&n.scrollHeight>n.clientHeight+1)return}
     n=n.parentNode}
   e.preventDefault()},{passive:false});
-const APP_VER="20261213.2026";
+if(!connecting&&!(typeof redirecting!=="undefined"&&redirecting))$("load").classList.remove("show");
+const APP_VER="20261216.1503";
 document.getElementById("appVer").textContent=APP_VER;
 </script></body></html>
