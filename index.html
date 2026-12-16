@@ -229,7 +229,7 @@ html,body{overflow:hidden;overscroll-behavior:none}
 #lico{width:min(42vw,190px);height:min(42vw,190px);border-radius:22%;display:block;margin-bottom:10px}
 #load:not(.pr) .pg,#load:not(.pr) #lp{visibility:hidden}
 html.andr #load{justify-content:flex-start;padding-top:calc(50vh + min(31vw,120px) + 20px)}
-html.andr #lico{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(41vw,160px);height:min(41vw,160px);border-radius:22%;margin:0}
+html.andr #lico{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(62vw,240px);height:min(62vw,240px);border-radius:50%;margin:0;box-sizing:border-box;padding:7%;object-fit:contain;background:#000}
 #lp{margin-top:-6px;color:#8e8e93;font-size:12px;min-height:14px}
 </style></head><body>
 <div id="sbc"></div>
@@ -294,6 +294,7 @@ html.andr #lico{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%
 </div></div>
 <div id="dlg"><div class="dbox"><div id="dm"></div><div class="dbtn"><button id="dn">キャンセル</button><button id="dy">はい</button></div></div></div>
 <div id="load" class="show"><img id="lico" src="apple-touch-icon.png" alt=""><div id="lt">読み込み中…</div><div class="pg"><i id="pgi"></i></div><small id="lp"></small></div>
+<script>(function(){if(!/Android/i.test(navigator.userAgent))return;var i=document.getElementById("lico");function f(){try{var c=document.createElement("canvas");c.width=c.height=8;var x=c.getContext("2d");x.drawImage(i,0,0,8,8);var r=0,g=0,b=0,p=[[0,0],[7,0],[0,7],[7,7]];for(var k=0;k<4;k++){var d=x.getImageData(p[k][0],p[k][1],1,1).data;r+=d[0];g+=d[1];b+=d[2]}i.style.background="rgb("+Math.round(r/4)+","+Math.round(g/4)+","+Math.round(b/4)+")"}catch(e){}}if(i.complete)f();else i.addEventListener("load",f)})()</script>
 <script>setTimeout(function(){var l=document.getElementById("load");if(l)l.classList.remove("show")},15000)</script>
 <script>
 const PAYS=["d払い","ID","dカード","現金","その他"],KEY="seisan:v1";
@@ -652,6 +653,6 @@ document.addEventListener("touchmove",e=>{
     n=n.parentNode}
   e.preventDefault()},{passive:false});
 if(!connecting&&!(typeof redirecting!=="undefined"&&redirecting))$("load").classList.remove("show");
-const APP_VER="20261216.1612";
+const APP_VER="20261216.1619";
 document.getElementById("appVer").textContent=APP_VER;
 </script></body></html>
