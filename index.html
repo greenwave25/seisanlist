@@ -230,6 +230,14 @@ html,body{overflow:hidden;overscroll-behavior:none}
 #load:not(.pr) .pg,#load:not(.pr) #lp{visibility:hidden}
 html.andr #lico{display:none}
 #lp{margin-top:-6px;color:#8e8e93;font-size:12px;min-height:14px}
+:root{--sx:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))}
+header{padding-left:calc(16px + var(--sx));padding-right:calc(16px + var(--sx))}
+#srow{padding-left:calc(12px + var(--sx));padding-right:calc(12px + var(--sx))}
+#list{padding-left:calc(10px + var(--sx));padding-right:calc(10px + var(--sx))}
+nav{padding-left:var(--sx);padding-right:var(--sx)}
+#set .bar,#init .bar,#disp .bar,#edit .bar{padding-left:calc(12px + var(--sx));padding-right:calc(12px + var(--sx))}
+.form{padding-left:calc(16px + var(--sx));padding-right:calc(16px + var(--sx))}
+.shead{padding-left:calc(10px + var(--sx));padding-right:calc(10px + var(--sx))}
 </style></head><body>
 <div id="sbc"></div>
 <header><div id="sum"><div class="sml">未精算合計</div><div class="smr"><svg viewBox="0 0 80 80" width="22" height="22" aria-hidden="true"><circle cx="43" cy="44" r="34" fill="#1c2a3a"/><circle cx="39" cy="39" r="34" fill="#ffd60a" stroke="#1c2a3a" stroke-width="5"/><circle cx="39" cy="39" r="25" fill="none" stroke="#e5a800" stroke-width="3"/><g stroke="#1c2a3a" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M27 23 L39 40 L51 23"/><path d="M39 40 V57"/><path d="M29 43 H49"/><path d="M29 50 H49"/></g></svg><span class="smv" id="smv">0円</span></div></div></header>
@@ -651,6 +659,6 @@ document.addEventListener("touchmove",e=>{
     n=n.parentNode}
   e.preventDefault()},{passive:false});
 if(!connecting&&!(typeof redirecting!=="undefined"&&redirecting))$("load").classList.remove("show");
-const APP_VER="20261216.1756";
+const APP_VER="20261221.1455";
 document.getElementById("appVer").textContent=APP_VER;
 </script></body></html>
