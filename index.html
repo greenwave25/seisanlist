@@ -648,6 +648,12 @@ render();
 startDrive();
 if(!redirecting)tryNote(1000);
 reqPersist();
+/* 向きを変えたあと、画面の位置がずれてボタンが効かなくなるのを防ぐ */
+function fixView(){window.scrollTo(0,0);const d=document.documentElement,b=document.body;d.scrollTop=d.scrollLeft=0;if(b){b.scrollTop=b.scrollLeft=0}}
+function onTurn(){fixView();setTimeout(fixView,150);setTimeout(fixView,500);setTimeout(fixView,1000)}
+window.addEventListener("orientationchange",onTurn);
+window.addEventListener("resize",onTurn);
+if(window.visualViewport)visualViewport.addEventListener("resize",onTurn);
 ["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
 /* 画面全体のスワイプ（ゴムのような引っ張り）を止めて、下のメニューなどを固定する */
 document.addEventListener("touchmove",e=>{
@@ -659,6 +665,6 @@ document.addEventListener("touchmove",e=>{
     n=n.parentNode}
   e.preventDefault()},{passive:false});
 if(!connecting&&!(typeof redirecting!=="undefined"&&redirecting))$("load").classList.remove("show");
-const APP_VER="20261221.1455";
+const APP_VER="20261221.1505";
 document.getElementById("appVer").textContent=APP_VER;
 </script></body></html>
