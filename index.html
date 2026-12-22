@@ -273,8 +273,8 @@ nav{padding-left:var(--sx);padding-right:var(--sx)}
 <div class="itl"><span>精算済みデータ自動削除</span><label class="sw"><input type="checkbox" id="pgOn"><span class="knob"></span></label></div>
 <div class="prow"><input type="number" id="pgM" inputmode="numeric" min="13"><span>カ月以前の精算済みデータを自動で削除する</span></div>
 </div>
-<button class="sbtn" id="imp">インポート<small>ファイルから精算データを取り込み、現在のデータをすべて置き換えます</small></button>
-<button class="sbtn" id="exp">エクスポート<small>精算データをファイルに書き出します</small></button>
+<button class="sbtn" id="exp" type="button">バックアップを作る<small>すべての精算データのバックアップをファイルに作成します</small></button>
+<button class="sbtn" id="imp" type="button">バックアップから戻す<small>バックアップファイルから精算データを復元します。今の精算データはすべて置き換わります</small></button>
 <label class="f">保存データの保護</label><div class="hint" id="pst">確認中…</div>
 <input type="file" id="file" accept=".json,.dat,.txt,application/json,text/plain" hidden>
 </div></div>
@@ -283,7 +283,7 @@ nav{padding-left:var(--sx);padding-right:var(--sx)}
 <label class="f" style="font-size:16px;color:var(--fg);margin-top:12px"><input type="radio" name="smode" value="g" style="width:20px;height:20px;vertical-align:-4px;margin-right:8px">Googleに保存する</label>
 <div class="hint">データをGoogleに保存します。他の端末とも同じデータを使えます。</div>
 <label class="f" style="font-size:16px;color:var(--fg);margin-top:12px"><input type="radio" name="smode" value="l" style="width:20px;height:20px;vertical-align:-4px;margin-right:8px">この端末だけで使う</label>
-<div class="hint">データはこの端末の中だけに保存されます。大事なデータは、エクスポートで残してください。</div>
+<div class="hint">データはこの端末の中だけに保存されます。大事なデータは、バックアップを作って残してください。</div>
 <div id="gblk">
 <label class="f fh">Googleアカウント<small>（ドライブ連携用のメールアドレス）</small></label><input type="email" id="acct" placeholder="例: example@gmail.com" autocomplete="off" autocapitalize="off">
 <div class="hint">※ 初めて使う方は、このメールアドレスを管理者に伝えてください。管理者がGoogle Cloudの「テストユーザー」に追加するまで、ドライブには接続できません。</div>
@@ -409,20 +409,21 @@ $("exp").onclick=async()=>{
   try{
     if(matchMedia("(pointer:coarse)").matches&&navigator.share&&navigator.canShare){
       const f=new File([text],name,{type:"application/json"});
-      if(navigator.canShare({files:[f]})){await navigator.share({files:[f]});toast("エクスポートしました");return}}
-    dlFile(text,name);toast("エクスポートしました")}
+      if(navigator.canShare({files:[f]})){await navigator.share({files:[f]});toast("バックアップを作りました","ok");return}}
+    dlFile(text,name);toast("バックアップを作りました","ok")}
   catch(e){
     if(e&&e.name==="AbortError")return;
-    try{dlFile(text,name);toast("エクスポートしました")}catch(e2){toast("エクスポートに失敗しました","err")}}};
+    try{dlFile(text,name);toast("バックアップを作りました","ok")}catch(e2){toast("バックアップを作れませんでした","err")}}};
 $("imp").onclick=()=>$("file").click();
 $("file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
   try{const o=JSON.parse(decDat(await f.text()));const items=Array.isArray(o)?o:o.items;
     if(!Array.isArray(items))throw 0;
-    if(!await ask("現在のデータを完全に置き換えます。よろしいですか？"))return;
+    if(!items.length){toast("戻せる精算データがありません","err");return}
+    if(!await ask("現在の精算データ（"+data.length+"件）をすべて削除し、戻す内容（"+items.length+"件）に置き換えます。よろしいですか？","置き換える"))return;
     data=items.map((x,i)=>({id:x.id||Date.now()+i,date:String(x.date||today()),shop:x.shop||"",item:x.item||"",amt:+x.amt||0,pay:x.pay||"その他",part:!!x.part,done:!!x.done}));
     if(!Array.isArray(o)&&o.closing!==undefined)closing=+o.closing||0;
     if(!Array.isArray(o))readPurge(o);
-    initFold();save();render();$("cl").value=closing||"";toast("インポートしました")}
+    initFold();save();render();$("cl").value=closing||"";toast("バックアップから戻しました","ok")}
   catch(err){toast("読み込めないファイルです","err")}};
 // Googleドライブ同期（マイドライブ / WebApp / SeisanList / <アカウント小文字> / SeisanList.Dat）
 const CLIENT_ID="456676041228-c3u25urlk3a7ej8hi5u7omiihu9j292l.apps.googleusercontent.com";
@@ -633,7 +634,7 @@ function sug(id,key){
   document.addEventListener("pointerdown",e=>{if(!wrap.contains(e.target))close()});
 }
 sug("shop","shop");sug("item","item");
-function ask(m){return new Promise(r=>{$("dm").textContent=m;$("dlg").classList.add("show");
+function ask(m,y){return new Promise(r=>{$("dm").textContent=m;$("dy").textContent=y||"はい";$("dlg").classList.add("show");
   const f=v=>{$("dlg").classList.remove("show");$("dy").onclick=null;$("dn").onclick=null;r(v)};
   $("dy").onclick=()=>f(true);$("dn").onclick=()=>f(false)})}
 let gs={};try{gs=JSON.parse(localStorage.getItem("seisan:gs")||"{}")}catch(e){gs={}}
@@ -665,6 +666,6 @@ document.addEventListener("touchmove",e=>{
     n=n.parentNode}
   e.preventDefault()},{passive:false});
 if(!connecting&&!(typeof redirecting!=="undefined"&&redirecting))$("load").classList.remove("show");
-const APP_VER="20261221.1505";
+const APP_VER="20261222.1102";
 document.getElementById("appVer").textContent=APP_VER;
 </script></body></html>
